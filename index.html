@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Khmer Typing V89 (Cert Fit & Angkor BG)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;700&family=Moul&family=Siemreap&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #15803d; --accent: #f59e0b; --text-dark: #0f172a; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Kantumruy Pro', sans-serif;
+            background-color: #87CEEB;
+            height: 100vh; width: 100vw; overflow: hidden;
+            display: flex; flex-direction: column;
+            user-select: none;
+        }
+
+        /* HEADER */
+        .header-bar { 
+            height: 50px; flex-shrink: 0;
+            display: none;
+            justify-content: space-between; align-items: center; 
+            background: rgba(255, 255, 255, 0.95); padding: 0 20px; 
+            border-bottom: 4px solid var(--primary); z-index: 100;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .game-title {
+            display: flex; align-items: center; gap: 10px;
+            margin: 0; color: var(--primary); font-family: 'Moul'; font-size: 1.1rem;
+        }
+
+        .level-badge {
+            background: var(--accent); color: white; padding: 4px 10px; 
+            border-radius: 20px; font-weight: bold; margin-right: 10px;
+            font-size: 0.85rem;
+        }
+
+        /* BUTTONS */
+        .audio-btn {
+            background: #fff; border: 2px solid var(--primary); color: var(--primary);
+            border-radius: 50%; width: 35px; height: 35px;
+            cursor: pointer; font-size: 1rem; display: flex; 
+            align-items: center; justify-content: center; margin-right: 10px;
+            transition: all 0.2s;
+        }
+        .audio-btn:hover { background: #f0fdf4; transform: scale(1.05); }
+
+        /* AI BUTTONS */
+        .ai-btn {
+            background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+            color: white; border: none; padding: 4px 12px;
+            border-radius: 20px; cursor: pointer; font-weight: bold;
+            font-family: 'Kantumruy Pro'; font-size: 0.85rem;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2); margin-right: 5px;
+            display: flex; align-items: center; gap: 5px;
+            transition: transform 0.2s;
+        }
+        .ai-btn.chat {
+            background: linear-gradient(135deg, #ec4899 0%, #db2777 100%);
+        }
+        .ai-btn:hover { transform: scale(1.05); box-shadow: 0 4px 8px rgba(0,0,0,0.3); }
+
+        select { 
+            padding: 4px 8px; border-radius: 5px; border: 2px solid var(--primary); 
+            font-family: 'Kantumruy Pro'; font-weight: bold; cursor: pointer; 
+            background: #f0fdf4; outline: none; font-size: 0.9rem;
+            max-width: 200px;
+        }
+        option:disabled { color: #94a3b8; font-style: italic; }
+
+        /* GAME AREA */
+        #gameWrapper {
+            flex: 1; position: relative; width: 100%; overflow: hidden;
+            background: transparent;
+        }
+
+        #gameCanvas { width: 100%; height: 100%; display: block; }
+
+        /* HUD */
+        .game-hud {
+            position: absolute; top: 15px; left: 15px; right: 15px;
+            display: flex; justify-content: space-between; pointer-events: none; z-index: 20;
+            opacity: 0; transition: opacity 0.5s;
+        }
+        .game-hud.show { opacity: 1; }
+
+        .hud-group { display: flex; gap: 10px; }
+        .hud-card {
+            background: rgba(255, 255, 255, 0.9); padding: 5px 15px; border-radius: 10px;
+            font-weight: bold; font-size: 1rem; color: var(--text-dark);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1); border: 2px solid var(--primary);
+            display: flex; flex-direction: column; align-items: center; min-width: 70px;
+        }
+        .hud-card span { font-size: 1.2rem; color: #d97706; }
+        .hud-label { font-size: 0.7rem; color: #64748b; text-transform: uppercase; }
+
+        /* KEYBOARD & HANDS WRAPPER (FULL SIZE) */
+        #bottomControlPanel {
+            background: #f1f5f9;
+            display: none;
+            flex-direction: row; 
+            justify-content: space-between;
+            align-items: stretch;
+            border-top: 4px solid #94a3b8;
+            z-index: 100;
+            padding: 5px 10px;
+            height: 320px; 
+            gap: 5px;
+        }
+
+        .hand-wrapper {
+            display: flex; 
+            flex-direction: column; 
+            align-items: center;
+            justify-content: center;
+            flex: 1; 
+            min-width: 140px;
+            max-width: 250px;
+            background: #fff;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            padding: 10px;
+        }
+        
+        .hand-label {
+            font-family: 'Moul'; 
+            color: #64748b; 
+            margin-top: 5px; 
+            font-size: 1.2rem; 
+        }
+
+        .hand-svg { height: 100%; width: 100%; }
+        
+        /* FINGER COLORS - Matching Key Colors */
+        /* Left Hand */
+        .finger-l-pinky { fill: #fee2e2; } 
+        .finger-l-ring { fill: #ffedd5; }  
+        .finger-l-middle { fill: #fef9c3; } 
+        .finger-l-index { fill: #dcfce7; } 
+        .finger-thumb { fill: #e2e8f0; }   
+        /* Right Hand */
+        .finger-r-index { fill: #cffafe; } 
+        .finger-r-middle { fill: #dbeafe; } 
+        .finger-r-ring { fill: #f3e8ff; }  
+        .finger-r-pinky { fill: #fce7f3; } 
+
+        /* Active Finger Highlight (Brighter) */
+        .finger.active { stroke: #333; stroke-width: 3px; filter: brightness(0.85); }
+
+        #keyboardContainer {
+            height: 100%; 
+            flex: 3; 
+            display: flex;
+            flex-direction: column; 
+            justify-content: center;
+            background: #cbd5e1;
+            padding: 8px;
+            border-radius: 10px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+        }
+        
+        .row { display: flex; justify-content: center; gap: 4px; margin-bottom: 4px; height: 19%; }
+        .key { 
+            flex-grow: 1; 
+            min-width: 40px;
+            max-width: 80px; 
+            background: #f8fafc; border-radius: 5px; 
+            position: relative; box-shadow: 0 4px 0 #94a3b8; 
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            cursor: pointer; transition: 0.05s;
+            border: 1px solid rgba(0,0,0,0.1);
+        }
+        
+        /* Key Colors matching Fingers */
+        .key.f-l-pinky { background-color: #fee2e2; }
+        .key.f-l-ring { background-color: #ffedd5; }
+        .key.f-l-middle { background-color: #fef9c3; }
+        .key.f-l-index { background-color: #dcfce7; }
+        .key.f-thumb { background-color: #f8fafc; }
+        .key.f-r-index { background-color: #cffafe; }
+        .key.f-r-middle { background-color: #dbeafe; }
+        .key.f-r-ring { background-color: #f3e8ff; }
+        .key.f-r-pinky { background-color: #fce7f3; }
+
+        .key.active { 
+            background: #facc15 !important; 
+            transform: translateY(4px); 
+            box-shadow: none; 
+            border: 1px solid #b45309; 
+        }
+        
+        /* Hint Styles */
+        .key.hint-normal { border: 3px solid #0891b2; box-shadow: 0 0 10px #06b6d4; z-index: 10; transform: scale(1.05); }
+        .key.hint-shift { border: 3px solid #ef4444; box-shadow: 0 0 10px #f87171; z-index: 10; transform: scale(1.05); }
+        .key.hint-alt { border: 3px solid #a855f7; box-shadow: 0 0 10px #c084fc; z-index: 10; transform: scale(1.05); }
+        
+        .key .eng { font-size: 0.75rem; color: #64748b; position: absolute; top: 4px; left: 5px; font-weight: bold; opacity: 0.7; }
+        .key .kh-main { font-size: 1.4rem; font-weight: bold; color: #0f172a; margin-top: 10px; }
+        .key .kh-shift { position: absolute; top: 2px; right: 5px; font-size: 0.9rem; color: #dc2626; font-weight:bold; }
+        .key .kh-alt { position: absolute; bottom: 2px; right: 5px; font-size: 0.9rem; color: #9333ea; font-weight:bold; }
+
+        .key.space { flex-grow: 10; max-width: 600px; }
+        .key.modifier { flex-grow: 2; background: #e2e8f0; font-size: 0.9rem; font-weight:bold; color: #475569; }
+        
+        .key.modifier.active-shift { background: #ef4444; color: white; border: 1px solid #991b1b; transform: translateY(2px); }
+        .key.modifier.active-alt { background: #a855f7; color: white; border: 1px solid #6b21a8; transform: translateY(2px); }
+
+        /* OVERLAYS */
+        .overlay {
+            position: absolute; top:0; left:0; width:100%; height:100%;
+            background: rgba(255,255,255,0.85);
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 50; text-align: center;
+            backdrop-filter: blur(3px);
+        }
+        .overlay.show { display: flex; }
+        
+        /* WELCOME SCREEN ELEMENTS */
+        .welcome-title {
+            font-family: 'Moul'; color: var(--primary); font-size: 3rem; 
+            margin-bottom: 20px; text-shadow: 2px 2px 0px #86efac;
+            line-height: 1.4;
+        }
+
+        .welcome-subtitle {
+            font-family: 'Siemreap'; font-size: 1.6rem; color: var(--accent); 
+            font-weight: bold; margin-bottom: 30px;
+        }
+
+        /* CUTE RABBIT SVG with TEETH */
+        .welcome-rabbit {
+            width: 180px; height: 220px; margin-bottom: 20px;
+            filter: drop-shadow(0 5px 5px rgba(0,0,0,0.2));
+            animation: breathe 3s infinite ease-in-out;
+        }
+        @keyframes breathe {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+
+        .btn-start {
+            padding: 15px 50px; font-size: 1.5rem; background: var(--primary); color: white; border: none;
+            border-radius: 50px; cursor: pointer; font-family: 'Kantumruy Pro'; font-weight: bold;
+            box-shadow: 0 6px 0 #064e3b; transition: transform 0.1s;
+        }
+        .btn-start:active { transform: translateY(6px); box-shadow: none; }
+        .btn-start:hover { filter: brightness(1.1); }
+        
+        .start-audio-toggle {
+            position: absolute; top: 20px; right: 20px;
+            background: white; border: 2px solid var(--primary);
+            border-radius: 50%; width: 50px; height: 50px;
+            font-size: 1.5rem; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            color: var(--primary); transition: all 0.2s;
+        }
+        .start-audio-toggle:hover { transform: scale(1.1); }
+
+        #hiddenInput { opacity: 0; position: absolute; top: 0; left: 0; pointer-events: none; }
+
+        /* AI MODAL & RABBIT CHAT */
+        #aiModal, #rabbitModal, #apiKeyModal { z-index: 200; background: rgba(0,0,0,0.5); }
+        .ai-modal-content {
+            background: white; padding: 30px; border-radius: 15px; width: 90%; max-width: 400px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2); border: 4px solid #8b5cf6;
+            text-align: center; position: relative;
+        }
+        /* Rabbit Modal Specifics */
+        .rabbit-modal-content {
+            border-color: #db2777; max-width: 500px; text-align: left;
+        }
+        .chat-box {
+            height: 250px; overflow-y: auto; border: 1px solid #ddd; 
+            margin-bottom: 10px; padding: 10px; border-radius: 5px; background: #fdf2f8;
+        }
+        .chat-msg { margin-bottom: 8px; padding: 8px; border-radius: 10px; font-size: 0.95rem; }
+        .chat-msg.user { background: #dbeafe; align-self: flex-end; margin-left: 20px; }
+        .chat-msg.rabbit { background: #fff; border: 1px solid #db2777; margin-right: 20px; }
+        
+        .ai-modal-title { font-family: 'Moul'; color: #6366f1; margin-bottom: 15px; text-align: center; }
+        .rabbit-title { color: #db2777; }
+        
+        .ai-input {
+            width: 100%; padding: 12px; margin: 15px 0; border: 2px solid #ddd;
+            border-radius: 8px; font-size: 1.1rem; font-family: 'Kantumruy Pro';
+        }
+        .ai-input:focus { border-color: #8b5cf6; outline: none; }
+        .loader {
+            border: 5px solid #f3f3f3; border-top: 5px solid #8b5cf6; border-radius: 50%;
+            width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 20px auto;
+            display: none;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* CERTIFICATE STYLE - ADJUSTED */
+        .cert-paper {
+            background: #fff; border: 6px double #B8860B; /* Reduced from 10px */
+            padding: 30px; /* Reduced from 40px */
+            border-radius: 10px; width: 90%; max-width: 700px; text-align: center;
+            position: relative; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            display: flex; flex-direction: column; align-items: center;
+            overflow: hidden; /* Hide potential bg overflow */
+        }
+        
+        /* Angkor Wat Background in Certificate (CSS) */
+        .cert-bg-angkor {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 150px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 150' preserveAspectRatio='none'%3E%3Cpath d='M0,150 L0,140 L500,140 L500,150 Z' fill='%23B8860B' opacity='0.3'/%3E%3Cpath d='M100,140 L120,100 L140,120 L160,80 L180,120 L200,60 L220,120 L250,20 L280,120 L300,60 L320,120 L340,80 L360,120 L380,100 L400,140' fill='none' stroke='%23B8860B' stroke-width='2' opacity='0.2'/%3E%3Cpath d='M50,140 Q250,50 450,140' fill='none' stroke='%23B8860B' stroke-width='1' opacity='0.1'/%3E%3C/svg%3E");
+            background-repeat: no-repeat; background-size: cover; pointer-events: none; z-index: 0;
+        }
+        
+        .cert-logo { font-size: 3rem; margin-bottom: 10px; display: block; z-index: 1; } /* Reduced from 4rem */
+        .cert-header { font-family: 'Moul'; font-size: 1.8rem; color: #B8860B; margin-bottom: 10px; z-index: 1; } /* Reduced from 2.2rem */
+        .cert-text { font-size: 1.2rem; color: #333; margin: 10px 0; z-index: 1; }
+        .cert-name { 
+            font-family: 'Moul'; font-size: 1.8rem; color: #2563eb; /* Changed to Blue, Reduced Size */
+            border-bottom: 2px solid #333; display: inline-block; padding: 0 30px;
+            min-width: 250px; margin-bottom: 10px; z-index: 1;
+        }
+        .cert-footer { font-size: 0.9rem; color: #666; margin-top: 30px; z-index: 1; }
+
+        @media (max-width: 900px) {
+            .welcome-title { font-size: 1.8rem; }
+            .header-bar { padding: 0 10px; }
+            .game-title span { display: none; }
+            .key .kh-main { font-size: 1rem; }
+            .key .kh-shift { font-size: 0.6rem; }
+            .key .kh-alt { font-size: 0.6rem; }
+            .key .eng { display: none; }
+            .ai-btn span { display: none; }
+            .cert-header { font-size: 1.3rem; }
+            .cert-paper { padding: 20px; }
+            
+            .hand-wrapper { display: none; }
+            #bottomControlPanel { height: 260px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Using local file for Roneat music -->
+    <audio id="bgm" loop preload="auto">
+        <source src="khmer-instrument-roneat-283970.mp3" type="audio/mpeg">
+    </audio>
+
+    <div class="header-bar" id="gameHeader">
+        <h1 class="game-title">
+            <span>🐇</span> បេសកកម្មទន្សាយអង្គរ
+        </h1>
+        <div style="display:flex; align-items:center;">
+            <button class="ai-btn chat" onclick="openRabbitModal()">🐰 <span>គ្រូទន្សាយ</span></button>
+            <button class="ai-btn" onclick="openAIModal()">✨ <span>AI Training</span></button>
+            <button class="audio-btn" onclick="toggleAudio()" title="បិទ/បើក ភ្លេង">🔊</button>
+            <div class="level-badge" id="currentLevelBadge">Level 1/5</div>
+            <select id="stageSelect" onchange="changeStage()"></select>
+        </div>
+    </div>
+
+    <div id="gameWrapper">
+        <canvas id="gameCanvas"></canvas>
+        
+        <div class="game-hud" id="gameHud">
+            <div class="hud-group">
+                <div class="hud-card"><div class="hud-label">SCORE</div><span id="scoreVal">0</span></div>
+                <div class="hud-card"><div class="hud-label">GOAL</div><span id="targetVal">20</span></div>
+            </div>
+            <div class="hud-group">
+                <div class="hud-card"><div class="hud-label">WPM</div><span id="wpmVal">0</span></div>
+                <div class="hud-card"><div class="hud-label">ACC</div><span id="accVal">100%</span></div>
+                <div class="hud-card" style="min-width:auto;"><div class="hud-label">HP</div><span id="livesVal">❤️❤️❤️</span></div>
+            </div>
+        </div>
+
+        <div id="startScreen" class="overlay show">
+            <!-- Audio Toggle for Start Screen -->
+            <button class="start-audio-toggle" onclick="toggleAudioStart(this)">🔊</button>
+
+            <h1 class="welcome-title">បេសកកម្មទន្សាយអង្គរ</h1>
+            
+            <!-- Cute Standing Rabbit SVG with Teeth -->
+            <svg class="welcome-rabbit" viewBox="0 0 200 240">
+                <!-- Body -->
+                <ellipse cx="100" cy="160" rx="40" ry="50" fill="#fff" stroke="#333" stroke-width="3"/>
+                <!-- Belly -->
+                <ellipse cx="100" cy="160" rx="25" ry="35" fill="#fce7f3"/>
+                
+                <!-- Feet -->
+                <ellipse cx="70" cy="205" rx="15" ry="10" fill="#fff" stroke="#333" stroke-width="3"/>
+                <ellipse cx="130" cy="205" rx="15" ry="10" fill="#fff" stroke="#333" stroke-width="3"/>
+                
+                <!-- Arms -->
+                <path d="M65,140 Q50,150 50,130" fill="none" stroke="#333" stroke-width="3" stroke-linecap="round"/>
+                <path d="M135,140 Q150,150 150,130" fill="none" stroke="#333" stroke-width="3" stroke-linecap="round"/>
+
+                <!-- Head -->
+                <circle cx="100" cy="90" r="45" fill="#fff" stroke="#333" stroke-width="3"/>
+                
+                <!-- Ears -->
+                <path d="M70,60 Q50,10 70,5 Q90,10 80,60" fill="#fff" stroke="#333" stroke-width="3"/>
+                <path d="M130,60 Q150,10 130,5 Q110,10 120,60" fill="#fff" stroke="#333" stroke-width="3"/>
+                <!-- Ear Inner -->
+                <path d="M72,55 Q60,20 70,15 Q80,20 78,55" fill="#fbcfe8" />
+                <path d="M128,55 Q140,20 130,15 Q120,20 122,55" fill="#fbcfe8" />
+
+                <!-- Eyes -->
+                <ellipse cx="85" cy="85" rx="5" ry="8" fill="#333"/>
+                <ellipse cx="115" cy="85" rx="5" ry="8" fill="#333"/>
+                
+                <!-- Nose -->
+                <circle cx="100" cy="100" r="4" fill="#ec4899"/>
+                
+                <!-- Mouth -->
+                <path d="M90,110 Q100,120 110,110" fill="none" stroke="#333" stroke-width="2"/>
+                
+                <!-- Teeth (Visible) -->
+                <rect x="94" y="110" width="6" height="8" fill="#fff" stroke="#333" stroke-width="1"/>
+                <rect x="100" y="110" width="6" height="8" fill="#fff" stroke="#333" stroke-width="1"/>
+                
+                <!-- Whiskers -->
+                <line x1="60" y1="100" x2="40" y2="95" stroke="#333" stroke-width="1"/>
+                <line x1="60" y1="105" x2="40" y2="105" stroke="#333" stroke-width="1"/>
+                <line x1="140" y1="100" x2="160" y2="95" stroke="#333" stroke-width="1"/>
+                <line x1="140" y1="105" x2="160" y2="105" stroke="#333" stroke-width="1"/>
+            </svg>
+
+            <p class="welcome-subtitle">សរសេរខ្មែរ ថែអង្គរ</p>
+            <button class="btn-start" onclick="startGame()">▶ ចាប់ផ្តើម</button>
+            <button class="btn-start" style="background:#ef4444; margin-top:10px;" onclick="exitGame()">❌ បិទ</button>
+        </div>
+
+        <!-- EXIT SCREEN -->
+        <div id="exitScreen" class="overlay">
+            <h1 class="welcome-title">សូមអរគុណ!</h1>
+            <p class="welcome-subtitle">ជួបគ្នាម្តងទៀតពេលក្រោយ</p>
+            <button class="btn-start" onclick="location.reload()">↺ បើកម្ដងទៀត</button>
+        </div>
+
+        <div id="endScreen" class="overlay">
+            <h1 id="endTitle" style="font-family:'Moul'; font-size:3rem; color: var(--primary);"></h1>
+            <p id="endMessage" style="font-size:1.5rem; margin: 20px 0; font-weight: bold;"></p>
+            <div style="display: flex; gap: 15px;">
+                <button id="homeBtn" class="btn-start" style="background:#64748b;" onclick="goHome()">🏠 ទៅដើម</button>
+                <button id="retryBtn" class="btn-start" style="background:#dc2626; box-shadow: 0 6px 0 #991b1b;" onclick="startGame()">↺ លេងម្តងទៀត</button>
+                <button id="nextLevelBtn" class="btn-start" onclick="nextLevel()">ទៅកម្រិតបន្ទាប់ ➡</button>
+            </div>
+        </div>
+
+        <!-- CERTIFICATE INPUT SCREEN -->
+        <div id="certInputScreen" class="overlay">
+            <div style="background:white; padding:40px; border-radius:20px; border:5px solid var(--primary); text-align:center; max-width: 90%;">
+                <h1 style="font-family:'Moul'; color:var(--primary); font-size: 2rem; margin-bottom: 20px;">🎉 អបអរសាទរ! 🎉</h1>
+                <p id="certCongratText" style="font-size:1.2rem; margin-bottom:20px;">អ្នកបានបញ្ចប់បេសកកម្មហើយ!</p>
+                <p style="margin-bottom: 10px;">សូមបញ្ចូលឈ្មោះរបស់អ្នកដើម្បីទទួលបណ្ណសរសើរ៖</p>
+                <input type="text" id="playerNameInput" placeholder="ឈ្មោះរបស់អ្នក..." style="padding:10px; font-size:1.2rem; width:100%; max-width:300px; text-align:center; border:2px solid var(--primary); border-radius:5px; outline:none; font-family: 'Kantumruy Pro';">
+                <br><br>
+                <button class="btn-start" onclick="generateCertificate()">ទទួលបណ្ណសរសើរ</button>
+                <br><br>
+                <button class="btn-start" style="font-size:1rem; padding:10px 20px; background:#64748b;" onclick="skipCertificate()">រំលង (លេងបន្ត)</button>
+            </div>
+        </div>
+
+        <!-- FINAL CERTIFICATE DISPLAY -->
+        <div id="finalCertScreen" class="overlay">
+            <div class="cert-paper" id="certPaper">
+                <div class="cert-bg-angkor"></div>
+                <span class="cert-logo">🐇</span>
+                <div class="cert-header">បណ្ណសរសើរ</div>
+                <div class="cert-text">ប្រគល់ជូនចំពោះសិស្សឈ្មោះ</div>
+                <div id="certDisplayName" class="cert-name">ឈ្មោះ</div>
+                <div id="certStageName" class="cert-text" style="font-weight:bold; color:var(--primary);">ដែលបានបញ្ចប់ Stage 1</div>
+                <div class="cert-footer">ទន្សាយអង្គរ - Khmer Typing</div>
+                <br>
+                <div style="display:flex; gap:10px; justify-content:center; width:100%; z-index:2;">
+                    <button class="btn-start" style="font-size: 1rem; padding: 10px 20px; background: #2563eb;" onclick="downloadCertificate()">📥 ទាញយក</button>
+                    <button id="certNextBtn" class="btn-start" style="font-size: 1rem; padding: 10px 20px;" onclick="continueAfterCert()">ទៅមុខទៀត ➡</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- API KEY MODAL -->
+        <div id="apiKeyModal" class="overlay">
+            <div class="ai-modal-content">
+                <h2 class="ai-modal-title">🔑 បញ្ចូល API Key</h2>
+                <p style="font-size:0.9rem; margin-bottom:10px;">ដើម្បីប្រើគ្រូទន្សាយ អ្នកត្រូវការ Gemini API Key។ <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color:#6366f1;">យក Key ឥតគិតថ្លៃនៅទីនេះ</a></p>
+                <input type="password" id="apiKeyInput" class="ai-input" placeholder="Paste your API Key here...">
+                <button class="btn-start" style="font-size: 1rem; padding: 10px 20px; margin-top:10px;" onclick="saveApiKey()">រក្សាទុក</button>
+                <button class="btn-start" style="font-size: 1rem; padding: 10px 20px; background:#64748b; margin-top:10px;" onclick="closeApiKeyModal()">បិទ</button>
+            </div>
+        </div>
+
+        <!-- AI INPUT MODAL -->
+        <div id="aiModal" class="overlay">
+            <div class="ai-modal-content">
+                <h2 class="ai-modal-title">✨ AI Custom Stage</h2>
+                <p>Enter a topic to generate Khmer practice words:</p>
+                <input type="text" id="aiTopicInput" class="ai-input" placeholder="e.g. Cambodian Food, History, Nature...">
+                <div id="aiLoader" class="loader"></div>
+                <div style="display: flex; justify-content: center; gap: 10px;">
+                    <button class="btn-start" style="font-size: 1rem; padding: 10px 20px; background: #64748b;" onclick="closeAIModal()">Cancel</button>
+                    <button class="btn-start" style="font-size: 1rem; padding: 10px 20px; background: #6366f1; box-shadow: 0 6px 0 #4338ca;" onclick="generateAIStage()">Generate ✨</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- RABBIT CHAT MODAL -->
+        <div id="rabbitModal" class="overlay">
+            <div class="ai-modal-content rabbit-modal-content">
+                <h2 class="ai-modal-title rabbit-title">🐰 គ្រូទន្សាយ</h2>
+                <div id="chatBox" class="chat-box">
+                    <div class="chat-msg rabbit">សួស្តី! ខ្ញុំគឺគ្រូទន្សាយ។ មានអ្វីឱ្យខ្ញុំជួយទេ?</div>
+                </div>
+                <div style="display:flex; gap:5px;">
+                    <input type="text" id="rabbitInput" class="ai-input" style="margin:0; flex:1;" placeholder="សួរអ្វីក៏បាន...">
+                    <button class="btn-start" style="font-size:1rem; padding:0 20px; min-width:60px;" onclick="askRabbit()">ផ្ញើ</button>
+                </div>
+                <button class="btn-start" style="font-size: 1rem; padding: 10px 20px; background: #64748b; margin-top:15px; width:100%;" onclick="closeRabbitModal()">បិទ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- WRAPPER FOR BOTTOM UI (SIDE HANDS) -->
+    <div id="bottomControlPanel">
+        <!-- Left Hand Panel -->
+        <div class="hand-wrapper">
+            <div class="hand-label">ឆ្វេង</div>
+            <svg class="hand-svg" viewBox="0 0 100 120" preserveAspectRatio="xMidYMax meet">
+                <!-- Pinky -->
+                <path id="f-l-pinky" class="finger finger-l-pinky" d="M10,60 Q5,60 5,75 L5,100 Q5,110 15,110 L20,110 L20,70 Q20,60 10,60 Z" />
+                <!-- Ring -->
+                <path id="f-l-ring" class="finger finger-l-ring" d="M30,40 Q25,40 25,55 L25,100 L40,100 L40,50 Q40,40 30,40 Z" />
+                <!-- Middle -->
+                <path id="f-l-middle" class="finger finger-l-middle" d="M50,30 Q45,30 45,45 L45,100 L60,100 L60,40 Q60,30 50,30 Z" />
+                <!-- Index -->
+                <path id="f-l-index" class="finger finger-l-index" d="M70,40 Q65,40 65,55 L65,100 L80,100 L80,50 Q80,40 70,40 Z" />
+                <!-- Thumb -->
+                <path id="f-thumb-l" class="finger finger-thumb" d="M90,70 Q85,70 85,85 L85,110 Q95,110 95,100 L95,80 Z" />
+            </svg>
+        </div>
+
+        <!-- Keyboard Center -->
+        <div id="keyboardContainer"></div>
+
+        <!-- Right Hand Panel -->
+        <div class="hand-wrapper">
+            <div class="hand-label">ស្ដាំ</div>
+            <svg class="hand-svg" viewBox="0 0 100 120" preserveAspectRatio="xMidYMax meet">
+                <!-- Thumb -->
+                <path id="f-thumb-r" class="finger finger-thumb" d="M10,70 Q15,70 15,85 L15,110 Q5,110 5,100 L5,80 Z" />
+                <!-- Index -->
+                <path id="f-r-index" class="finger finger-r-index" d="M30,40 Q25,40 25,50 L25,100 L40,100 L40,55 Q40,40 30,40 Z" />
+                <!-- Middle -->
+                <path id="f-r-middle" class="finger finger-r-middle" d="M50,30 Q45,30 45,40 L45,100 L60,100 L60,45 Q60,30 50,30 Z" />
+                <!-- Ring -->
+                <path id="f-r-ring" class="finger finger-r-ring" d="M70,40 Q65,40 65,50 L65,100 L80,100 L80,55 Q80,40 70,40 Z" />
+                <!-- Pinky -->
+                <path id="f-r-pinky" class="finger finger-r-pinky" d="M90,60 Q85,60 85,70 L85,110 L95,110 Q95,110 95,75 Q95,60 90,60 Z" />
+            </svg>
+        </div>
+    </div>
+    
+    <input type="text" id="hiddenInput" autocomplete="off">
+
+    <script>
+        // --- DATA ---
+        const stages = [
+            { name: "Stage 1: ព្យញ្ជនៈ", pool: ["ក","ខ","គ","ឃ","ង","ច","ឆ","ជ","ឈ","ញ","ដ","ឋ","ឌ","ឍ","ណ","ត","ថ","ទ","ធ","ន","ប","ផ","ព","ភ","ម","យ","រ","ល","វ","ស","ហ","ឡ","អ"] },
+            { name: "Stage 2: ស្រៈនិស្ស័យ", pool: ["កា","គី","ងា","ចឹ","កុ","កូ","ចេះ","ចុះ","នេះ","នោះ","ដៃ","ដុំ","សុំ","កាំ","ប៉ា","ម៉ែ","កោះ","ដោះ"] },
+            { name: "Stage 3: ស្រៈពេញតួ", pool: ["ឥ","ឦ","ឧ","ឩ","ឪ","ឫ","ឬ","ឮ","ឯ","ឱ","ឱ្យ"] },
+            { name: "Stage 4: ជើងប្រកប", pool: ["ល្អ","ខ្ញុំ","គ្រូ","ស្ត្រី","គ្នា","ថ្មី","ថ្លៃ","ឆ្កែ","ខ្លា","ម្នាក់","ស្រី","ប្រុស","ស្លា","ស្វា","ខ្មែរ"] },
+            { name: "Stage 5: វណ្ណយុត្ត", pool: ["ពណ៌","ព័ត៌មាន","ដ៏","ក៏","ស៊ី","ប៊ិក","ប៉ី","នីមួយៗ","ម្ដងៗ","យី!","សក់","កក់","លក់","ដូចជា៖"] },
+            { name: "Stage 6: ពាក្យ", pool: ["សាលា","សៀវភៅ","ក្ដារខៀន","ប៊ិច","ខ្មៅដៃ","គ្រូ","សិស្ស","តុ","កៅអី","ទង់ជាតិ","សិក្សា"] },
+            { name: "Stage 7: ប្រយោគ", pool: ["ខ្ញុំទៅសាលា","រៀនសូត្រ","ខិតខំប្រឹងប្រែង","ស្រឡាញ់ជាតិ","គោរពគ្រូ","ការពារបរិស្ថាន","ដាំដើមឈើ"] },
+            { name: "Stage 8: ចម្រុះ", pool: ["ក","កា","កីឡា","អង្គរវត្ត","ប្រាសាទ","ខ្មែរ","រីករាយ","សួស្ដី","អរគុណ"] },
+            { name: "Stage 9: BOSS", pool: ["អភិវឌ្ឍន៍","បច្ចេកវិទ្យា","ព្រះរាជាណាចក្រកម្ពុជា","ឯករាជ្យ","អធិបតេយ្យភាព","បូរណភាពទឹកដី"] }
+        ];
+
+        const stageThemes = [
+            { sky: ["#87CEEB", "#E0F7FA"], ground: "#15803d", mountain: "#64748b" },
+            { sky: ["#f59e0b", "#fcd34d"], ground: "#78350f", mountain: "#451a03" },
+            { sky: ["#0f172a", "#334155"], ground: "#1e293b", mountain: "#020617" },
+            { sky: ["#f472b6", "#fbcfe8"], ground: "#059669", mountain: "#374151" },
+            { sky: ["#1e1b4b", "#4338ca"], ground: "#312e81", mountain: "#000000" },
+            { sky: ["#06b6d4", "#a5f3fc"], ground: "#eab308", mountain: "#854d0e" },
+            { sky: ["#7c3aed", "#c4b5fd"], ground: "#4c1d95", mountain: "#2e1065" },
+            { sky: ["#be123c", "#fda4af"], ground: "#881337", mountain: "#4c0519" },
+            { sky: ["#FFD700", "#FFF8DC"], ground: "#B8860B", mountain: "#8B4513" }
+        ];
+
+        // MAPPING FINGERS
+        const keyMap = {
+            '១':{id:'key-1',f:'f-l-pinky'}, '!':{id:'key-1',s:1,f:'f-l-pinky'},
+            '២':{id:'key-2',f:'f-l-ring'}, 'ៗ':{id:'key-2',s:1,f:'f-l-ring'}, '@':{id:'key-2',a:1,f:'f-l-ring'}, 
+            '៣':{id:'key-3',f:'f-l-middle'}, '"':{id:'key-3',s:1,f:'f-l-middle'},
+            '៤':{id:'key-4',f:'f-l-index'}, '$':{id:'key-4',s:1,f:'f-l-index'}, '៛':{id:'key-4',s:1,f:'f-l-index'}, 
+            '៥':{id:'key-5',f:'f-l-index'}, '%':{id:'key-5',s:1,f:'f-l-index'},
+            '៦':{id:'key-6',f:'f-r-index'}, '៍':{id:'key-6',s:1,f:'f-r-index'},
+            '៧':{id:'key-7',f:'f-r-index'}, '័':{id:'key-7',s:1,f:'f-r-index'},
+            '៨':{id:'key-8',f:'f-r-middle'}, '៏':{id:'key-8',s:1,f:'f-r-middle'},
+            '៩':{id:'key-9',f:'f-r-ring'}, '(':{id:'key-9',s:1,f:'f-r-ring'},
+            '០':{id:'key-0',f:'f-r-pinky'}, ')':{id:'key-0',s:1,f:'f-r-pinky'},
+            'ឥ':{id:'key--',f:'f-r-pinky'}, '៌':{id:'key--',s:1,f:'f-r-pinky'}, 
+            '-':{id:'key--',f:'f-r-pinky'}, '_':{id:'key--',s:1,f:'f-r-pinky'},
+            '=':{id:'key-=',f:'f-r-pinky'}, '+':{id:'key-=',s:1,f:'f-r-pinky'}, 'ឱ្យ':{id:'key-=',f:'f-r-pinky'},
+
+            'ឆ':{id:'key-q',f:'f-l-pinky'}, 'ឈ':{id:'key-q',s:1,f:'f-l-pinky'},
+            'ឹ':{id:'key-w',f:'f-l-ring'}, 'ឺ':{id:'key-w',s:1,f:'f-l-ring'},
+            'េ':{id:'key-e',f:'f-l-middle'}, 'ែ':{id:'key-e',s:1,f:'f-l-middle'}, 'ឯ':{id:'key-e',a:1,f:'f-l-middle'},
+            'រ':{id:'key-r',f:'f-l-index'}, 'ឫ':{id:'key-r',a:1,f:'f-l-index'}, 'ឬ':{id:'key-r',s:1,f:'f-l-index'}, 
+            'ត':{id:'key-t',f:'f-l-index'}, 'ទ':{id:'key-t',s:1,f:'f-l-index'},
+            'យ':{id:'key-y',f:'f-r-index'}, 'ួ':{id:'key-y',s:1,f:'f-r-index'},
+            'ុ':{id:'key-u',f:'f-r-index'}, 'ូ':{id:'key-u',s:1,f:'f-r-index'},
+            'ិ':{id:'key-i',f:'f-r-middle'}, 'ី':{id:'key-i',s:1,f:'f-r-middle'}, 'ឦ':{id:'key-i',a:1,f:'f-r-middle'},
+            'ោ':{id:'key-o',f:'f-r-ring'}, 'ៅ':{id:'key-o',s:1,f:'f-r-ring'}, 'ឱ':{id:'key-o',a:1,f:'f-r-ring'},
+            'ផ':{id:'key-p',f:'f-r-pinky'}, 'ភ':{id:'key-p',s:1,f:'f-r-pinky'}, 'ឰ':{id:'key-p',a:1,f:'f-r-pinky'},
+            'ៀ':{id:'key-[',f:'f-r-pinky'}, 'ឿ':{id:'key-[',s:1,f:'f-r-pinky'}, 'ឩ':{id:'key-[',a:1,f:'f-r-pinky'}, 
+            'ឪ':{id:'key-]',f:'f-r-pinky'}, 'ឧ':{id:'key-]',s:1,f:'f-r-pinky'}, 
+            'ឮ':{id:'key-\\',f:'f-r-pinky'}, 'ឭ':{id:'key-\\',s:1,f:'f-r-pinky'}, 
+
+            'ា':{id:'key-a',f:'f-l-pinky'}, 'ាំ':{id:'key-a',s:1,f:'f-l-pinky'},
+            'ស':{id:'key-s',f:'f-l-ring'}, 'ៃ':{id:'key-s',s:1,f:'f-l-ring'},
+            'ដ':{id:'key-d',f:'f-l-middle'}, 'ឌ':{id:'key-d',s:1,f:'f-l-middle'},
+            'ថ':{id:'key-f',f:'f-l-index'}, 'ធ':{id:'key-f',s:1,f:'f-l-index'},
+            'ង':{id:'key-g',f:'f-l-index'}, 'អ':{id:'key-g',s:1,f:'f-l-index'},
+            'ហ':{id:'key-h',f:'f-r-index'}, 'ះ':{id:'key-h',s:1,f:'f-r-index'},
+            '្':{id:'key-j',f:'f-r-index'}, 'ញ':{id:'key-j',s:1,f:'f-r-index'},
+            'ក':{id:'key-k',f:'f-r-middle'}, 'គ':{id:'key-k',s:1,f:'f-r-middle'},
+            'ល':{id:'key-l',f:'f-r-ring'}, 'ឡ':{id:'key-l',s:1,f:'f-r-ring'},
+            'ើ':{id:'key-;',f:'f-r-pinky'}, '៖':{id:'key-;',s:1,f:'f-r-pinky'},
+            '់':{id:"key-'",f:'f-r-pinky'}, '៉':{id:"key-'",s:1,f:'f-r-pinky'},
+
+            'ឋ':{id:'key-z',f:'f-l-pinky'}, 'ឍ':{id:'key-z',s:1,f:'f-l-pinky'},
+            'ខ':{id:'key-x',f:'f-l-ring'}, 'ឃ':{id:'key-x',s:1,f:'f-l-ring'},
+            'ច':{id:'key-c',f:'f-l-middle'}, 'ជ':{id:'key-c',s:1,f:'f-l-middle'},
+            'វ':{id:'key-v',f:'f-l-index'}, 'េះ':{id:'key-v',s:1,f:'f-l-index'},
+            'ប':{id:'key-b',f:'f-l-index'}, 'ព':{id:'key-b',s:1,f:'f-l-index'},
+            'ន':{id:'key-n',f:'f-r-index'}, 'ណ':{id:'key-n',s:1,f:'f-r-index'},
+            'ម':{id:'key-m',f:'f-r-index'}, 'ំ':{id:'key-m',s:1,f:'f-r-index'},
+            ',':{id:'key-,',f:'f-r-middle'}, '«':{id:'key-,',s:1,f:'f-r-middle'},
+            '.':{id:'key-.',f:'f-r-ring'}, '»':{id:'key-.',s:1,f:'f-r-ring'}, '។':{id:'key-.',f:'f-r-ring'},
+            '?':{id:'key-/',f:'f-r-pinky'}, '៊':{id:'key-/',s:1,f:'f-r-pinky'}
+        };
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const input = document.getElementById('hiddenInput');
+        const stageSelect = document.getElementById('stageSelect');
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const bgm = document.getElementById('bgm');
+
+        let currentStageIdx = 0, currentLevel = 0, score = 0, lives = 3, gameRunning = false, enemies = [], spawnTimer = 0, speed = 1.0, startTime = 0, correctK = 0, totalK = 0;
+        let groundY = 0;
+        let isMuted = false;
+        let maxUnlockedStage = 0; // Default: Stage 1 unlocked (index 0)
+        let targetScore = 20;
+        
+        // --- API KEY CONFIGURATION ---
+        const hardcodedApiKey = ""; 
+        let apiKey = hardcodedApiKey || localStorage.getItem('gemini_api_key') || ""; 
+
+        const player = { x: 80, y: 0, vy: 0, gravity: 0.6, jumpPower: -13, isJumping: false };
+
+        function openAIModal() { 
+            gameRunning = false; 
+            document.getElementById('bottomControlPanel').style.display = 'none'; // លាក់ក្ដារចុចនិងម្រាមដៃ
+            if (!checkApiKey()) return; // Check key first
+            document.getElementById('aiModal').classList.add('show'); 
+            document.getElementById('aiTopicInput').focus(); 
+        }
+
+        function closeAIModal() { 
+            document.getElementById('aiModal').classList.remove('show'); 
+            document.getElementById('aiLoader').style.display = 'none'; 
+            document.getElementById('aiTopicInput').value = ''; 
+            
+            if(!document.getElementById('startScreen').classList.contains('show')) {
+                // If in Boss Stage, keyboard stays hidden, else show it
+                if (currentStageIdx !== 8) document.getElementById('bottomControlPanel').style.display = 'flex';
+                gameRunning = true; 
+                input.focus();
+                requestAnimationFrame(gameLoop);
+            }
+        }
+        
+        function openRabbitModal() { 
+            gameRunning = false; 
+            document.getElementById('bottomControlPanel').style.display = 'none'; // លាក់ក្ដារចុចនិងម្រាមដៃ
+            if (!checkApiKey()) return;
+            document.getElementById('rabbitModal').classList.add('show'); 
+            document.getElementById('rabbitInput').focus(); 
+        }
+
+        function closeRabbitModal() { 
+            document.getElementById('rabbitModal').classList.remove('show'); 
+            
+            if(!document.getElementById('startScreen').classList.contains('show')) {
+                // If in Boss Stage, keyboard stays hidden, else show it
+                if (currentStageIdx !== 8) document.getElementById('bottomControlPanel').style.display = 'flex';
+                gameRunning = true; 
+                input.focus();
+                requestAnimationFrame(gameLoop);
+            }
+        }
+
+        // --- NEW API KEY FUNCTIONS ---
+        function checkApiKey() {
+            if (!apiKey) {
+                document.getElementById('apiKeyModal').classList.add('show');
+                return false;
+            }
+            return true;
+        }
+
+        function saveApiKey() {
+            const inputKey = document.getElementById('apiKeyInput').value.trim();
+            if (inputKey) {
+                apiKey = inputKey;
+                localStorage.setItem('gemini_api_key', apiKey);
+                document.getElementById('apiKeyModal').classList.remove('show');
+                alert("បានរក្សាទុក Key! សូមព្យាយាមម្ដងទៀត។");
+            }
+        }
+
+        function closeApiKeyModal() {
+            document.getElementById('apiKeyModal').classList.remove('show');
+            // Resume if needed? better stay paused until key is fixed or cancelled
+             if(!document.getElementById('startScreen').classList.contains('show')) {
+                if (currentStageIdx !== 8) document.getElementById('bottomControlPanel').style.display = 'flex';
+                gameRunning = true; 
+                input.focus();
+                requestAnimationFrame(gameLoop);
+            }
+        }
+
+        async function generateAIStage() {
+            const topic = document.getElementById('aiTopicInput').value.trim();
+            if (!topic) return;
+            const loader = document.getElementById('aiLoader'); loader.style.display = 'block';
+            try {
+                const systemPrompt = "You are a Khmer language teacher. Generate a JSON array of 15 unique, distinct Khmer words or short phrases related to the user's requested topic. They must be in Khmer script (Unicode). Ensure the words are suitable for a typing game (1-4 words max per item). Return ONLY the raw JSON array of strings.";
+                const userPrompt = `Topic: ${topic}`;
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: userPrompt }] }], systemInstruction: { parts: [{ text: systemPrompt }] } })
+                });
+                if (!response.ok) throw new Error('API Request Failed');
+                const data = await response.json();
+                let rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawText) throw new Error('No content generated');
+                rawText = rawText.replace(/```json|```/g, '').trim();
+                const newPool = JSON.parse(rawText);
+                if (Array.isArray(newPool) && newPool.length > 0) {
+                    const stageName = `✨ Custom: ${topic.substring(0, 15)}`;
+                    stages.push({ name: stageName, pool: newPool });
+                    
+                    if(stages.length - 1 > maxUnlockedStage) {
+                        maxUnlockedStage = stages.length - 1;
+                    }
+                    
+                    renderStageSelect();
+                    stageSelect.value = stages.length - 1; 
+                    changeStage(); 
+                    closeAIModal(); 
+                    startGame();
+                } else { throw new Error('Invalid JSON format'); }
+            } catch (error) { 
+                console.error(error); 
+                alert("បរាជ័យក្នុងការបង្កើត។ សូមពិនិត្យមើល API Key ឬអ៊ីនធឺណិតរបស់អ្នក។\n(" + error.message + ")");
+                loader.style.display = 'none'; 
+            }
+        }
+
+        async function askRabbit() {
+            const inputEl = document.getElementById('rabbitInput');
+            const q = inputEl.value.trim();
+            if(!q) return;
+            
+            const chatBox = document.getElementById('chatBox');
+            chatBox.innerHTML += `<div class="chat-msg user">${q}</div>`;
+            inputEl.value = "";
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            try {
+                const systemPrompt = "You are 'Rabbit Mentor' (គ្រូទន្សាយ), a friendly and wise Khmer typing tutor living in Angkor Wat. You speak Khmer. Your goal is to encourage students to practice typing, give tips on finger placement, and share brief interesting facts about Khmer culture if asked. Keep responses short, encouraging, and helpful. Do not use complex technical jargon. Always reply in Khmer.";
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: q }] }], systemInstruction: { parts: [{ text: systemPrompt }] } })
+                });
+                const data = await response.json();
+                const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || "សុំទោស ខ្ញុំមិនអាចឆ្លើយបានទេនៅពេលនេះ។";
+                
+                chatBox.innerHTML += `<div class="chat-msg rabbit">${reply}</div>`;
+                chatBox.scrollTop = chatBox.scrollHeight;
+            } catch(e) {
+                chatBox.innerHTML += `<div class="chat-msg rabbit">មានបញ្ហាបច្ចេកទេស។ សូមពិនិត្យមើល API Key របស់អ្នក។</div>`;
+            }
+        }
+
+        function renderStageSelect() {
+            stageSelect.innerHTML = stages.map((s, i) => {
+                const locked = i > maxUnlockedStage;
+                const name = locked ? `🔒 ${s.name}` : s.name;
+                return `<option value="${i}" ${locked ? 'disabled' : ''}>${name}</option>`;
+            }).join('');
+            stageSelect.value = currentStageIdx;
+        }
+
+        function toggleAudioStart(btn) {
+            if (bgm.paused) { 
+                bgm.play(); 
+                btn.innerText = "🔊"; 
+                isMuted = false;
+                // Sync top button
+                document.querySelector('.header-bar .audio-btn').innerText = "🔊";
+            } else { 
+                bgm.pause(); 
+                btn.innerText = "🔇"; 
+                isMuted = true;
+                // Sync top button
+                document.querySelector('.header-bar .audio-btn').innerText = "🔇";
+            }
+        }
+
+        function setup() {
+            // Restore progress from local storage
+            try {
+                const saved = localStorage.getItem('khmerTypingProgress');
+                if(saved) maxUnlockedStage = parseInt(saved);
+            } catch(e) {}
+
+            renderStageSelect();
+            renderKeyboard();
+            resize();
+            drawBackground();
+            window.addEventListener('resize', resize);
+            
+            document.body.addEventListener('click', (e) => { 
+                if (e.target.tagName === 'SELECT' || e.target.closest('button') || e.target.closest('.ai-modal-content')) return;
+
+                if(gameRunning && !document.getElementById('aiModal').classList.contains('show') && !document.getElementById('rabbitModal').classList.contains('show') && !document.getElementById('apiKeyModal').classList.contains('show')) input.focus(); 
+            });
+
+            document.getElementById('aiTopicInput').addEventListener('keypress', function (e) { if (e.key === 'Enter') generateAIStage(); });
+            document.getElementById('rabbitInput').addEventListener('keypress', function (e) { if (e.key === 'Enter') askRabbit(); });
+            document.getElementById('playerNameInput').addEventListener('keypress', function (e) { if (e.key === 'Enter') generateCertificate(); });
+        }
+
+        function resize() {
+            const wrapper = document.getElementById('gameWrapper');
+            canvas.width = wrapper.clientWidth; canvas.height = wrapper.clientHeight;
+            groundY = canvas.height * 0.70; 
+            if(!gameRunning) drawBackground();
+        }
+
+        function toggleAudio() {
+            const btn = document.querySelector('.audio-btn');
+            if (bgm.paused) { bgm.play(); btn.innerText = "🔊"; isMuted = false; } 
+            else { bgm.pause(); btn.innerText = "🔇"; isMuted = true; }
+        }
+
+        function goHome() {
+            gameRunning = false;
+            document.getElementById('endScreen').classList.remove('show');
+            document.getElementById('gameHud').classList.remove('show');
+            document.getElementById('gameHeader').style.display = 'none';
+            document.getElementById('bottomControlPanel').style.display = 'none';
+            document.getElementById('startScreen').classList.add('show');
+            bgm.pause();
+            bgm.currentTime = 0;
+            drawBackground(); // Redraw background for home
+        }
+
+        function exitGame() {
+            gameRunning = false;
+            document.getElementById('startScreen').classList.remove('show');
+            document.getElementById('exitScreen').classList.add('show');
+            bgm.pause();
+        }
+
+        function startGame() {
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            bgm.volume = 0.5;
+            // Only play if not muted
+            if(!isMuted && bgm.paused) bgm.play().catch(e => console.log("Audio needs gesture"));
+            
+            // Logic to show/hide keyboard based on stage
+            // BOSS STAGE: HIDE KEYBOARD
+            if (currentStageIdx === 8) {
+                 document.getElementById('bottomControlPanel').style.display = 'none';
+            } else {
+                 document.getElementById('bottomControlPanel').style.display = 'flex';
+            }
+            
+            document.getElementById('keyboardContainer').style.display = 'flex'; // Ensure keyboard visible
+            document.getElementById('gameHeader').style.display = 'flex';
+            document.getElementById('gameHud').classList.add('show');
+            document.getElementById('startScreen').classList.remove('show');
+            document.getElementById('endScreen').classList.remove('show');
+            document.getElementById('finalCertScreen').classList.remove('show');
+            document.getElementById('certInputScreen').classList.remove('show');
+            
+            setTimeout(() => {
+                resize();
+                player.y = groundY; player.vy = 0; player.isJumping = false;
+                input.value = ""; input.focus();
+                score = 0; lives = 3; enemies = []; 
+                currentStageIdx = parseInt(stageSelect.value);
+                
+                targetScore = (currentStageIdx === 8) ? 10 : 20;
+                document.getElementById('targetVal').innerText = targetScore;
+
+                // SPEED LOGIC
+                if (currentStageIdx === 8) {
+                    // Boss Stage: Start slower (1.2) then increase by 0.2 per level
+                    // User requested slow start and gradual increase
+                    speed = 1.2 + (currentLevel * 0.2); 
+                } else {
+                    // Normal Stages
+                    let baseSpeed = 1.0; 
+                    let levelBoost = currentLevel * 0.2; 
+                    speed = Math.min(baseSpeed + levelBoost, 4.0);
+                }
+                
+                spawnTimer = 0;
+                
+                startTime = Date.now(); totalK = 0; correctK = 0;
+                gameRunning = true;
+                updateUI();
+                requestAnimationFrame(gameLoop);
+            }, 100);
+        }
+
+        function spawnEnemy() {
+            const pool = stages[currentStageIdx].pool;
+            const text = pool[Math.floor(Math.random() * pool.length)];
+            enemies.push({ x: canvas.width + 50, text, typed: "" });
+            updateHint();
+        }
+
+        function update() {
+            const currentGround = canvas.height * 0.70;
+            if (player.y < -500 || player.y > canvas.height + 500) player.y = currentGround;
+            if(!player.isJumping) player.y = currentGround;
+            else { player.y += player.vy; player.vy += player.gravity; if(player.y >= currentGround) { player.y = currentGround; player.isJumping = false; } }
+            
+            spawnTimer++;
+            // SPAWN RATE ADJUSTMENT
+            let isComplexStage = [2, 3, 4].includes(currentStageIdx);
+            let complexDelay = isComplexStage ? 40 : 0; 
+
+            // For Stage 9, use very slow spawn rate to prevent overlap
+            let spawnRate;
+            if (currentStageIdx === 8) {
+                spawnRate = 750; // Increased to ensure spacing
+            } else {
+                spawnRate = Math.max(180 + complexDelay - (currentLevel * 20), 80); 
+            }
+
+            if(spawnTimer > spawnRate) { spawnEnemy(); spawnTimer = 0; }
+
+            for(let i=enemies.length-1; i>=0; i--) {
+                let e = enemies[i];
+                e.x -= speed;
+                if(e.x < player.x+80 && player.y > currentGround - 10) {
+                    playTone(100,'sawtooth'); enemies.splice(i,1); lives--; 
+                    updateUI(); updateHint(); if(lives<=0) endGame(false);
+                } else if(e.x < -200) { enemies.splice(i,1); updateHint(); }
+            }
+            const elapsed = (Date.now()-startTime)/60000;
+            document.getElementById('wpmVal').innerText = Math.round((correctK/5)/(elapsed||1));
+            const acc = totalK>0 ? Math.round((correctK/totalK)*100) : 100;
+            document.getElementById('accVal').innerText = acc + "%";
+        }
+
+        function drawCloud(ctx, x, y, size) {
+            ctx.fillStyle = "rgba(255, 255, 255, 0.4)";
+            ctx.beginPath();
+            ctx.arc(x, y, size, 0, Math.PI * 2);
+            ctx.arc(x + size * 0.8, y - size * 0.4, size * 0.8, 0, Math.PI * 2);
+            ctx.arc(x + size * 1.6, y, size * 0.9, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        
+        function drawPalmTree(ctx, x, y, scale) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(scale, scale);
+            
+            // Trunk
+            ctx.fillStyle = "#5d4037";
+            ctx.beginPath();
+            ctx.moveTo(-5, 0);
+            ctx.lineTo(5, 0);
+            ctx.lineTo(3, -100);
+            ctx.lineTo(-3, -100);
+            ctx.fill();
+
+            // Leaves
+            ctx.fillStyle = "#15803d"; // Dark Green
+            for(let i=0; i<7; i++) {
+                ctx.beginPath();
+                ctx.ellipse(0, -100, 40, 5, i * (Math.PI/3.5) + 0.5, 0, Math.PI*2);
+                ctx.fill();
+            }
+            
+            ctx.restore();
+        }
+
+        function drawAngkorWat3Towers(ctx, centerX, groundY, scale) {
+            ctx.save();
+            ctx.fillStyle = gameRunning && stages[currentStageIdx] ? stageThemes[currentStageIdx].mountain : "#475569";
+            ctx.translate(centerX, groundY); ctx.scale(scale, scale);
+            
+            // --- FIXED CENTER TOWER (SHARPER PEAK & NOT CUT OFF) ---
+            ctx.beginPath(); 
+            // Move higher up but stay within reasonable bounds
+            ctx.moveTo(0, -280); 
+            // Curves down
+            ctx.quadraticCurveTo(40, -200, 60, -100);
+            ctx.lineTo(70, 0); 
+            // Bottom center
+            ctx.lineTo(-70, 0); 
+            // Left side up
+            ctx.lineTo(-60, -100); 
+            ctx.quadraticCurveTo(-40, -200, 0, -280); 
+            ctx.fill();
+
+            // Left Tower
+            ctx.beginPath(); ctx.moveTo(-180, 0); ctx.lineTo(-160, -80); ctx.quadraticCurveTo(-140, -140, -120, -150); 
+            ctx.quadraticCurveTo(-100, -140, -80, -80); ctx.lineTo(-60, 0); ctx.fill();
+            // Right Tower
+            ctx.beginPath(); ctx.moveTo(60, 0); ctx.lineTo(80, -80); ctx.quadraticCurveTo(100, -140, 120, -150); 
+            ctx.quadraticCurveTo(140, -140, 160, -80); ctx.lineTo(180, 0); ctx.fill();
+            
+            ctx.fillRect(-220, -20, 440, 20);
+            ctx.restore();
+        }
+
+        function drawBackground() {
+            const theme = (gameRunning && stageThemes[currentStageIdx]) ? stageThemes[currentStageIdx] : stageThemes[0];
+            const grd = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            grd.addColorStop(0, theme.sky[0]); grd.addColorStop(0.6, theme.sky[1]); 
+            ctx.fillStyle = grd; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw Clouds around the temple area
+            if (canvas.width > 600) {
+                drawCloud(ctx, canvas.width/2 - 200, groundY - 250, 40);
+                drawCloud(ctx, canvas.width/2 + 180, groundY - 220, 35);
+                drawCloud(ctx, canvas.width/2 + 50, groundY - 320, 30); // High cloud
+            }
+
+            const scale = Math.min(canvas.width / 1000, 1.0); // Slightly smaller scale to fit height
+            
+            // Draw Palm Trees
+            drawPalmTree(ctx, canvas.width/2 - 300 * scale, groundY, scale * 0.8);
+            drawPalmTree(ctx, canvas.width/2 + 300 * scale, groundY, scale * 0.8);
+            
+            drawAngkorWat3Towers(ctx, canvas.width / 2, groundY, scale); 
+            ctx.fillStyle = theme.ground; ctx.fillRect(0, groundY, canvas.width, canvas.height - groundY);
+        }
+
+        function drawRabbit(x, y) {
+            ctx.save(); ctx.translate(x, y + 40);
+            ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(0, -15, 35, 25, 0, 0, Math.PI*2); ctx.fill();
+            ctx.beginPath(); ctx.arc(-35, -15, 10, 0, Math.PI*2); ctx.fill();
+            ctx.beginPath(); ctx.arc(25, -40, 20, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = "#fecaca"; 
+            ctx.beginPath(); ctx.ellipse(20, -65, 6, 20, -0.2, 0, Math.PI*2); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(35, -65, 6, 20, 0.2, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = "#000"; ctx.beginPath(); ctx.arc(30, -42, 3, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = "#fff";
+            ctx.beginPath(); ctx.ellipse(-15, 10, 10, 5, 0, 0, Math.PI*2); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(20, 10, 10, 5, 0, 0, Math.PI*2); ctx.fill();
+            ctx.restore();
+        }
+
+        function draw() {
+            ctx.clearRect(0,0, canvas.width, canvas.height);
+            drawBackground(); drawRabbit(player.x, player.y);
+            enemies.forEach(e => {
+                // Character Logic: Banana for 0-7, Giant Snail for 8
+                let charEmoji = "🍌";
+                let charSize = "40px";
+                if (currentStageIdx === 8) {
+                    charEmoji = "🐌";
+                    charSize = "60px"; // Giant Snail
+                }
+
+                ctx.font = `${charSize} Arial`; 
+                ctx.textAlign="center"; 
+                ctx.fillText(charEmoji, e.x, groundY + 50);
+                
+                ctx.font = "bold 35px Siemreap"; ctx.textAlign="left";
+                ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 6; ctx.strokeText(e.text, e.x - 20, groundY);
+                let sx = e.x - 20;
+                ctx.fillStyle = "#facc15"; ctx.fillText(e.typed, sx, groundY);
+                ctx.fillStyle = "#0f172a"; ctx.fillText(e.text.substring(e.typed.length), sx + ctx.measureText(e.typed).width, groundY);
+            });
+        }
+
+        function gameLoop() { if(!gameRunning) return; update(); draw(); requestAnimationFrame(gameLoop); }
+
+        input.addEventListener('input', (e) => {
+            if(!gameRunning) { input.value = ""; return; }
+            const val = input.value; input.value = "";
+            for (let char of val) {
+                totalK++;
+                if(enemies.length > 0) {
+                    let target = enemies[0];
+                    if(char === target.text[target.typed.length]) {
+                        target.typed += char; correctK++; playTone(600,'sine');
+                        highlightKey(char); 
+                        if(target.typed === target.text) { 
+                            score++; enemies.shift(); 
+                            if(!player.isJumping) { player.isJumping=true; player.vy=player.jumpPower; playTone(400,'square'); }
+                            updateUI(); 
+                            if(score >= targetScore) levelUp();
+                        }
+                        updateHint();
+                    } else { playTone(150,'sawtooth'); }
+                }
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            let code = e.code; let id = '';
+            if(code.startsWith('Key')) id = 'key-' + code.slice(3).toLowerCase();
+            else if(code.startsWith('Digit')) id = 'key-' + code.slice(5);
+            else if(code === 'Space') id = 'key- ';
+            else if(code === 'BracketLeft') id = 'key-[';
+            else if(code === 'BracketRight') id = 'key-]';
+            else if(code === 'Backslash') id = 'key-\\';
+            else if(code === 'Semicolon') id = 'key-;';
+            else if(code === 'Quote') id = "key-'";
+            else if(code === 'Comma') id = 'key-,';
+            else if(code === 'Period') id = 'key-.';
+            else if(code === 'Slash') id = 'key-/';
+            else if(code === 'Minus') id = 'key--';
+            else if(code === 'Equal') id = 'key-=';
+            else if(code === 'ShiftLeft' || code === 'ShiftRight') {
+                document.querySelectorAll('.key.modifier.shift').forEach(s => s.classList.add('active-shift')); return;
+            }
+            else if(code === 'AltRight' || code === 'AltLeft') {
+                document.querySelectorAll('.key.modifier.alt').forEach(s => s.classList.add('active-alt')); return;
+            }
+
+            if(id) { const el = document.getElementById(id); if(el) el.classList.add('active'); }
+            if(gameRunning && document.activeElement !== input && !document.getElementById('aiModal').classList.contains('show')) input.focus();
+        });
+
+        document.addEventListener('keyup', (e) => {
+            document.querySelectorAll('.key.active').forEach(k => k.classList.remove('active'));
+            if(e.key === "Shift") document.querySelectorAll('.active-shift').forEach(k => k.classList.remove('active-shift'));
+            if(e.key === "Alt") document.querySelectorAll('.active-alt').forEach(k => k.classList.remove('active-alt'));
+        });
+
+        function updateHint() {
+            // Clear previous hints
+            document.querySelectorAll('.hint-normal, .hint-shift, .hint-alt').forEach(k => k.className = k.className.replace(/hint-\w+/g, '').trim());
+            document.querySelectorAll('.active-shift, .active-alt').forEach(k => k.classList.remove('active-shift', 'active-alt'));
+            
+            // Clear fingers
+            document.querySelectorAll('.finger').forEach(f => f.classList.remove('active'));
+
+            if(enemies.length > 0) {
+                const targetChar = enemies[0].text[enemies[0].typed.length];
+                const map = keyMap[targetChar];
+                if(map) {
+                    const k = document.getElementById(map.id);
+                    if(k) {
+                        if(map.a) {
+                            k.classList.add('hint-alt');
+                            document.querySelectorAll('.key.modifier.alt').forEach(s => s.classList.add('active-alt'));
+                        } else if(map.s) {
+                            k.classList.add('hint-shift');
+                            document.querySelectorAll('.key.modifier.shift').forEach(s => s.classList.add('active-shift'));
+                        } else {
+                            k.classList.add('hint-normal');
+                        }
+                        
+                        // Highlight Finger on SVG
+                        if(map.f) {
+                            const fSvg = document.getElementById(map.f);
+                            if(fSvg) fSvg.classList.add('active');
+                            // Also check thumb for space
+                            if(map.f === 'f-thumb') {
+                                document.getElementById('f-thumb-l').classList.add('active');
+                                document.getElementById('f-thumb-r').classList.add('active');
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        function highlightKey(char) {
+            const map = keyMap[char];
+            if(map) {
+                const k = document.getElementById(map.id);
+                if(k) { k.classList.add('active'); setTimeout(() => k.classList.remove('active'), 150); }
+            }
+        }
+
+        function levelUp() {
+            gameRunning = false; bgm.pause();
+            
+            // CERTIFICATE ON EVERY STAGE COMPLETION
+            const isBossStage = currentStageIdx === 8;
+            const maxLevelForThisStage = isBossStage ? 2 : 4; // Levels 0, 1, 2 (Boss) or 0..4 (Normal)
+
+            if(currentLevel >= maxLevelForThisStage) {
+                // Stage Complete!
+                document.getElementById('certCongratText').innerText = `អ្នកបានបញ្ចប់ ${stages[currentStageIdx].name} ហើយ!`;
+                document.getElementById('certInputScreen').classList.add('show');
+                // Hide keyboard to see inputs/buttons
+                document.getElementById('bottomControlPanel').style.display = 'none'; 
+            } else {
+                // Just a level up
+                endGame(true);
+            }
+        }
+
+        function endGame(win) {
+            gameRunning = false; bgm.pause();
+            document.getElementById('endScreen').classList.add('show');
+            document.getElementById('endTitle').innerText = win ? "ជោគជ័យ! 🎉" : "ព្យាយាមម្តងទៀត! 💪";
+            document.getElementById('nextLevelBtn').style.display = win ? 'inline-block' : 'none';
+            document.getElementById('endMessage').innerText = win ? `ចប់ Level ${currentLevel+1} ហើយ!` : "";
+            document.getElementById('bottomControlPanel').style.display = 'none'; // Hide keyboard
+        }
+
+        function nextLevel() {
+            const isBossStage = currentStageIdx === 8;
+            const maxLevelForThisStage = isBossStage ? 2 : 4;
+            if(currentLevel < maxLevelForThisStage) { 
+                currentLevel++; startGame();
+            } else {
+                // Should have been caught by levelUp, but safety fallback
+                document.getElementById('certInputScreen').classList.add('show');
+                document.getElementById('bottomControlPanel').style.display = 'none';
+            }
+        }
+
+        function skipCertificate() {
+            document.getElementById('certInputScreen').classList.remove('show');
+            continueAfterCert();
+        }
+
+        function continueAfterCert() {
+            // Unlock next stage if we just completed current max
+            if (currentStageIdx === maxUnlockedStage && maxUnlockedStage < stages.length - 1) {
+                maxUnlockedStage++;
+                try { localStorage.setItem('khmerTypingProgress', maxUnlockedStage); } catch(e){}
+            }
+
+            // Move to next stage
+            currentLevel = 0;
+            currentStageIdx++;
+            if(currentStageIdx >= stages.length) currentStageIdx = 0; // Loop back or finish
+            
+            renderStageSelect(); // Re-render to enable unlocked stage
+            stageSelect.value = currentStageIdx;
+            changeStage();
+        }
+
+        function changeStage() { 
+            currentStageIdx = parseInt(stageSelect.value); // FIX: Update index immediately
+            currentLevel = 0;
+            document.getElementById('startScreen').classList.add('show'); 
+            document.getElementById('endScreen').classList.remove('show');
+            document.getElementById('certInputScreen').classList.remove('show');
+            document.getElementById('finalCertScreen').classList.remove('show');
+            document.getElementById('bottomControlPanel').style.display = 'none';
+            document.getElementById('gameHeader').style.display = 'none';
+            document.getElementById('gameHud').classList.remove('show');
+            bgm.pause(); bgm.currentTime = 0;
+            updateUI();
+            setTimeout(() => drawBackground(), 50);
+        }
+
+        function generateCertificate() {
+            const name = document.getElementById('playerNameInput').value.trim();
+            if(!name) { alert("សូមបញ្ចូលឈ្មោះរបស់អ្នក!"); return; }
+            document.getElementById('certDisplayName').innerText = name;
+            
+            // CERTIFICATE LOGIC CHANGE FOR BOSS STAGE
+            if (currentStageIdx === 8) {
+                document.querySelector('.cert-header').innerText = "វិញ្ញាបនបត្របញ្ជាក់សមត្ថភាព";
+                document.querySelector('.cert-header').style.fontSize = "1.5rem"; // Reduce font size for long title
+                document.getElementById('certStageName').innerText = "បានបញ្ចប់វគ្គហ្វឹកហាត់វាយអក្សរខ្មែរពីទន្សាយអង្គរ";
+            } else {
+                document.querySelector('.cert-header').innerText = "បណ្ណសរសើរ";
+                document.querySelector('.cert-header').style.fontSize = "1.8rem"; // Reduced size
+                document.getElementById('certStageName').innerText = `ដែលបានបញ្ចប់ ${stages[currentStageIdx].name} បានយ៉ាងល្អប្រសើរ`;
+            }
+
+            document.getElementById('certInputScreen').classList.remove('show');
+            document.getElementById('finalCertScreen').classList.add('show');
+            document.getElementById('bottomControlPanel').style.display = 'none'; // Ensure hidden
+            document.activeElement.blur(); // Hide native keyboard
+        }
+
+        function downloadCertificate() {
+            const name = document.getElementById('certDisplayName').innerText;
+            const stageText = document.getElementById('certStageName').innerText;
+            // Check if it's boss stage for title
+            const isBoss = currentStageIdx === 8;
+            const titleText = isBoss ? "វិញ្ញាបនបត្របញ្ជាក់សមត្ថភាព" : "បណ្ណសរសើរ";
+            const titleFontSize = isBoss ? "50px" : "80px"; // Smaller font for longer title in canvas
+
+            const tCanvas = document.createElement('canvas');
+            tCanvas.width = 1200; tCanvas.height = 800;
+            const tCtx = tCanvas.getContext('2d');
+            
+            // Fill Background White
+            tCtx.fillStyle = "#fff"; 
+            tCtx.fillRect(0, 0, tCanvas.width, tCanvas.height);
+
+            // Draw Angkor Wat Background (Simple Shapes for Canvas)
+            tCtx.save();
+            tCtx.globalAlpha = 0.1; // Faint background
+            tCtx.fillStyle = "#B8860B";
+            // Draw 3 towers shape at bottom
+            tCtx.beginPath();
+            tCtx.moveTo(0, 800);
+            tCtx.lineTo(0, 650);
+            // Left Tower
+            tCtx.quadraticCurveTo(200, 650, 200, 550);
+            tCtx.quadraticCurveTo(250, 450, 300, 550);
+            tCtx.quadraticCurveTo(300, 650, 400, 650);
+            // Center Tower
+            tCtx.quadraticCurveTo(500, 650, 500, 450);
+            tCtx.quadraticCurveTo(600, 250, 700, 450);
+            tCtx.quadraticCurveTo(700, 650, 800, 650);
+            // Right Tower
+            tCtx.quadraticCurveTo(900, 650, 900, 550);
+            tCtx.quadraticCurveTo(950, 450, 1000, 550);
+            tCtx.quadraticCurveTo(1000, 650, 1200, 650);
+            tCtx.lineTo(1200, 800);
+            tCtx.fill();
+            tCtx.restore();
+
+            // Draw Border
+            tCtx.strokeStyle = "#B8860B"; tCtx.lineWidth = 20; tCtx.strokeRect(40, 40, 1120, 720);
+            tCtx.lineWidth = 5; tCtx.strokeRect(60, 60, 1080, 680);
+            
+            // Draw Text
+            tCtx.textAlign = "center";
+            tCtx.font = "100px Arial"; tCtx.fillText("🐇", 600, 200);
+            
+            tCtx.fillStyle = "#B8860B"; 
+            tCtx.font = `bold ${titleFontSize} 'Moul', sans-serif`; 
+            tCtx.fillText(titleText, 600, 320);
+            
+            tCtx.fillStyle = "#333"; tCtx.font = "40px 'Kantumruy Pro', sans-serif"; tCtx.fillText("ប្រគល់ជូនចំពោះសិស្សឈ្មោះ", 600, 400);
+            
+            tCtx.fillStyle = "#2563eb"; // Blue for download
+            tCtx.font = "bold 70px 'Moul', sans-serif"; // Reduced font size
+            tCtx.fillText(name, 600, 520);
+            tCtx.beginPath(); tCtx.moveTo(300, 540); tCtx.lineTo(900, 540); tCtx.strokeStyle = "#333"; tCtx.lineWidth = 3; tCtx.stroke();
+            
+            tCtx.fillStyle = "#333"; tCtx.font = "40px 'Kantumruy Pro', sans-serif"; tCtx.fillText(stageText, 600, 620);
+            tCtx.fillStyle = "#666"; tCtx.font = "30px 'Kantumruy Pro', sans-serif"; tCtx.fillText("ទន្សាយអង្គរ - Khmer Typing", 600, 720);
+            
+            try {
+                const link = document.createElement('a'); link.download = `Certificate_${name}.png`;
+                link.href = tCanvas.toDataURL(); link.click();
+            } catch(e) { alert("Download failed"); }
+        }
+
+        function updateUI() {
+            document.getElementById('scoreVal').innerText = score;
+            const isBossStage = currentStageIdx === 8;
+            const maxL = isBossStage ? 3 : 5;
+            document.getElementById('currentLevelBadge').innerText = `Level ${currentLevel+1}/${maxL}`;
+            document.getElementById('livesVal').innerText = "❤️".repeat(lives);
+        }
+
+        function playTone(f,t) {
+            if(isMuted) return;
+            const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+            o.type=t; o.frequency.value=f; g.gain.value=0.2; 
+            o.connect(g); g.connect(audioCtx.destination); 
+            o.start(); o.stop(audioCtx.currentTime+0.1);
+        }
+
+        function renderKeyboard() {
+            const container = document.getElementById('keyboardContainer');
+            const rows = [
+                ["1","2","3","4","5","6","7","8","9","0","-","="],
+                ["Q","W","E","R","T","Y","U","I","O","P","[","]","\\"],
+                ["A","S","D","F","G","H","J","K","L",";","'"],
+                ["Shift","Z","X","C","V","B","N","M",",",".","/","Shift"],
+                [" ","Alt"]
+            ];
+            container.innerHTML = rows.map(r => `<div class="row">${r.map(k => {
+                let id = '';
+                if(k === ' ') id = 'key- ';
+                else if(k === 'Shift') return `<div class="key modifier shift"><span style="margin-top:10px;">Shift ⇧</span></div>`;
+                else if(k === 'Alt') return `<div class="key modifier alt"><span style="margin-top:10px;">Alt ⎇</span></div>`;
+                else if(k.match(/[A-Z0-9]/)) id = 'key-'+k.toLowerCase();
+                else if(k==='-') id='key--'; else if(k==='=') id='key-=';
+                else if(k==='[') id='key-['; else if(k===']') id='key-]'; else if(k==='\\') id='key-\\';
+                else if(k===';') id='key-;'; else if(k==="'") id="key-'";
+                else if(k===',') id='key-,'; else if(k==='.') id='key-.'; else if(k==='/') id='key-/';
+                
+                // Lookup chars and finger mapping
+                let main = '', shift = '', alt = '', fClass = '';
+                
+                for (const [char, val] of Object.entries(keyMap)) {
+                    if (val.id === id) {
+                        if (val.a) alt = char;
+                        else if (val.s) shift = char;
+                        else {
+                            main = char;
+                            if (val.f) fClass = val.f; // Get finger class from main char
+                        }
+                    }
+                }
+                
+                // If main char is empty but we have an ID (like standard qwerty positions), assign finger based on standard touch typing
+                if(!fClass && id) {
+                    if(['key-1','key-q','key-a','key-z'].includes(id)) fClass = 'f-l-pinky';
+                    else if(['key-2','key-w','key-s','key-x'].includes(id)) fClass = 'f-l-ring';
+                    else if(['key-3','key-e','key-d','key-c'].includes(id)) fClass = 'f-l-middle';
+                    else if(['key-4','key-r','key-f','key-v','key-5','key-t','key-g','key-b'].includes(id)) fClass = 'f-l-index';
+                    else if(['key-6','key-y','key-h','key-n','key-7','key-u','key-j','key-m'].includes(id)) fClass = 'f-r-index';
+                    else if(['key-8','key-i','key-k','key-,'].includes(id)) fClass = 'f-r-middle';
+                    else if(['key-9','key-o','key-l','key-.'].includes(id)) fClass = 'f-r-ring';
+                    else if(['key-0','key-p','key-;','key-/','key--','key-=','key-[','key-]','key-\\',"key-'"].includes(id)) fClass = 'f-r-pinky';
+                    else if(id === 'key- ') fClass = 'f-thumb';
+                }
+
+                return `<div class="key ${k===' '?'space':''} ${fClass}" id="${id}">
+                    <span class="eng">${k}</span>
+                    <span class="kh-main">${main}</span>
+                    <span class="kh-shift">${shift}</span>
+                    <span class="kh-alt">${alt}</span>
+                </div>`;
+            }).join('')}</div>`).join('');
+        }
+
+        window.onload = setup;
+    </script>
+</body>
+</html>
